@@ -34,7 +34,17 @@ def init_session_state():
         )
     if "red_shape" not in st.session_state:
         st.session_state.red_shape = reduce_shape(st.session_state.geom_params, st.session_state.force_node)
-
+    if "strength_params" not in st.session_state:
+        st.session_state.strength_params = {
+            "R": 2.0,
+            "alpha": 1000,
+            "load_duration": 0.8,
+            "H": 3.0,
+            "Hm": 3.0,
+            "length_coeff": 1.0,
+            "brick_type": "Керамический",
+            "mu": 0.0
+        }
 
 # ------------------ Интерфейс: размеры сечения ------------------
 def section_dimensions():
@@ -199,6 +209,77 @@ def geometric_characteristics():
             st.table(df.T, border="horizontal")
 
 
+#параметры прочности
+def strength_parameters():
+    st.subheader("Конструктивные параметры")
+
+    with st.form("param_form_strength"):
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.write("**Материал и нагрузки**")
+            input_R = st.number_input(
+                "Расчетное сопротивление кладки $R$, МПа",
+                min_value=0.1, value=float(st.session_state.strength_params["R"]), step=0.1
+            )
+            input_alpha = st.selectbox(
+                "Упругая характеристика кладки $\\alpha$",
+                options=[200, 350, 500, 750, 1000, 1200, 1500, 2000],
+                index=[200, 350, 500, 750, 1000, 1200, 1500, 2000].index(st.session_state.strength_params["alpha"])
+            )
+            input_brick_type = st.selectbox(
+                "Тип кирпича (камня)",
+                options=[
+                    "Керамический",
+                    "Силикатный",
+                    "Крупноформатный",
+                    "Тяжелый бетон",
+                    "Ячеистый бетон",
+                    "Природный камень"
+                ],
+                index=["Керамический", "Силикатный", "Крупноформатный", "Тяжелый бетон", "Ячеистый бетон",
+                       "Природный камень"].index(st.session_state.strength_params["brick_type"])
+            )
+            input_load_duration = st.number_input(
+                "Доля длительности нагрузки",
+                min_value=0.0, max_value=1.0, value=float(st.session_state.strength_params["load_duration"]), step=0.05
+            )
+
+        with col2:
+            st.write("**Геометрия и армирование**")
+            input_H = st.number_input(
+                "Высота элемента $H$, м",
+                min_value=0.1, value=float(st.session_state.strength_params["H"]), step=0.1
+            )
+            input_Hm = st.number_input(
+                "Параметр $H_m$, м",
+                min_value=0.1, value=float(st.session_state.strength_params["Hm"]), step=0.1
+            )
+            input_length_coeff = st.number_input(
+                "Коэфф. расчетной длины",
+                min_value=0.1, value=float(st.session_state.strength_params["length_coeff"]), step=0.1
+            )
+            input_mu = st.number_input(
+                "Процент продольного армирования, %",
+                min_value=0.0, max_value=100.0, value=float(st.session_state.strength_params["mu"]), step=0.05
+            )
+
+        submit_strength = st.form_submit_button("Сохранить параметры")
+
+    if submit_strength:
+        st.session_state.strength_params = {
+            "R": input_R,
+            "alpha": input_alpha,
+            "load_duration": input_load_duration,
+            "H": input_H,
+            "Hm": input_Hm,
+            "length_coeff": input_length_coeff,
+            "brick_type": input_brick_type,
+            "mu": input_mu
+        }
+        st.success("Параметры для расчета прочности сохранены!")
+
+
 # ------------------ Основная функция ------------------
 def main():
     st.markdown(
@@ -231,10 +312,10 @@ def main():
 
     section_dimensions()
     st.divider()
+    strength_parameters()
+    st.divider()
     internal_forces()
     geometric_characteristics()
-    st.divider()
-    st.subheader("Расчет прочности в разработке")
 
 if __name__ == "__main__":
     main()
